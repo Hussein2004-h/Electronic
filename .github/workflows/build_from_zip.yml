@@ -1,0 +1,46 @@
+name: Build APK from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          unzip -o bioelectro_lab.zip -d extracted
+          ls -la extracted/bioelectro_lab
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.24.5'
+          cache: true
+
+      - name: Install, Analyze, Test & Build APK
+        working-directory: extracted/bioelectro_lab
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test --reporter expanded
+          flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bioelectro-lab-release-apk
+          path: extracted/bioelectro_lab/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
